@@ -1,0 +1,19 @@
+<section id="tag-list" class="translation-version-tags" aria-label="Tags for this language version">
+  <% TagCategory::SPLIT_HEADER_LIST.each do |category_name| %>
+    <% tags = post.categorized_tags[category_name]&.reject { |tag| PoolTranslationLanguage.language_text_tag?(tag.name) } %>
+    <% if category_name == "meta" %>
+      <h5 class="tag-list-header meta-tag-list-header">Meta</h5>
+      <ul class="tag-list meta-tag-list">
+        <% tags&.each do |tag| %>
+          <%= render partial: "/posts/partials/common/sidebar/tag_list_item", locals: { tag: tag, post: post, query: nil } %>
+        <% end %>
+        <li class="tag-list-item tag-meta translation-virtual-tag" data-name="<%= translation.text_tag_name %>">
+          <span class="tag-list-name"><%= translation.text_tag_name.tr("_", " ") %></span>
+        </li>
+      </ul>
+      <% next %>
+    <% end %>
+    <% next if tags.blank? %>
+    <%= render partial: "/posts/partials/common/sidebar/tag_list", locals: { category_name: category_name, post: post, tags: tags, query: nil } %>
+  <% end %>
+</section>

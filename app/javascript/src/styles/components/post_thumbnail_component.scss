@@ -115,6 +115,7 @@ article.thumbnail {
 article.thumbnail .thm-desc {
   display: grid;
   grid-template-columns: auto 1.25rem;
+  &.has-translation { grid-template-columns: minmax(0, 1fr) 1.25rem 1.25rem; }
   width: $image-size;
   max-width: 100%;
 
@@ -149,6 +150,17 @@ article.thumbnail .thm-desc {
   &-b {
     padding: 0.25rem 0;
     text-align: center;
+  }
+
+  .thm-translation {
+    display: grid;
+    place-items: center;
+    background-color: #2484bd;
+
+    img {
+      width: 1rem;
+      height: 1rem;
+    }
   }
 }
 

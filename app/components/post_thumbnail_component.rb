@@ -11,7 +11,21 @@ class PostThumbnailComponent < ViewComponent::Base
   def self.with_collection(collection, **kwargs)
     posts = Array.wrap(collection).map { |post| post.respond_to?(:object) ? post.object : post }
     Post.preload_stats!(posts)
+    kwargs[:translated_post_ids] ||= published_translation_post_ids(posts)
     super
+  end
+
+  def self.published_translation_post_ids(posts)
+    post_ids = posts.map(&:id).compact
+    return {} if post_ids.empty?
+
+    pool_ids = PoolTranslationPage.joins(:pool_translation).merge(PoolTranslation.published)
+                       .where(post_id: post_ids).includes(pool_translation: :pool)
+                       .each_with_object({}) do |page, ids|
+      ids[page.post_id] = true if page.pool_translation.pool.post_ids.include?(page.post_id)
+    end
+    PostTranslation.published.where(post_id: post_ids).pluck(:post_id).each { |id| pool_ids[id] = true }
+    pool_ids
   end
 
   def initialize(post:, post_counter: -1, **options)
@@ -55,9 +69,21 @@ class PostThumbnailComponent < ViewComponent::Base
   ##############################
 
   def article_attributes
+    data = post.thumbnail_attributes
+    if options[:media_override]
+      media = options[:media_override]
+      data = data.merge(
+        preview_url: media.fetch(:url), sample_url: media.fetch(:url), file_url: media.fetch(:url),
+        file_ext: media.fetch(:file_ext), width: media.fetch(:width), height: media.fetch(:height),
+        preview_width: media.fetch(:width), preview_height: media.fetch(:height),
+        size: media.fetch(:size), tags: media.fetch(:tags)
+      )
+      data.delete(:preview_webp)
+      data.delete(:md5)
+    end
     {
       class: preview_classes.join(" "),
-      data: post.thumbnail_attributes,
+      data: data,
     }
   end
 
@@ -109,6 +135,10 @@ class PostThumbnailComponent < ViewComponent::Base
     options[:link_target] || post
   end
 
+  def link_path
+    options[:link_path] || polymorphic_path(link_target, link_params)
+  end
+
   def link_params
     params = {}
     params["q"] = options[:tags] if options[:tags].present?
@@ -136,7 +166,9 @@ class PostThumbnailComponent < ViewComponent::Base
   end
 
   def preview_urls
-    @preview_urls ||= if options[:show_samples]
+    @preview_urls ||= if options[:media_override]
+                        [nil, options[:media_override].fetch(:url)]
+                      elsif options[:show_samples]
                         post.sample_url_pair
                       else
                         post.preview_file_url_pair
@@ -144,11 +176,11 @@ class PostThumbnailComponent < ViewComponent::Base
   end
 
   def alt_text
-    "post ##{post.id}"
+    options[:alt_text] || "post ##{post.id}"
   end
 
   def webp_enabled?
-    Danbooru.config.webp_previews_enabled?
+    !options[:media_override] && Danbooru.config.webp_previews_enabled?
   end
 
   def image_attributes
@@ -178,6 +210,13 @@ class PostThumbnailComponent < ViewComponent::Base
 
   def should_show_stats?
     @should_show_stats ||= options.fetch(:stats) { @user&.show_post_statistics? }
+  end
+
+  def translation_available?
+    return false if post.id.nil?
+
+    translated_post_ids = options[:translated_post_ids] || self.class.published_translation_post_ids([post])
+    translated_post_ids.key?(post.id)
   end
 
   def score_icon

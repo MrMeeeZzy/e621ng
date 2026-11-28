@@ -1,0 +1,23 @@
+<% versions = pool.pool_translations.includes(:pages).order(:language).select { |version| version.published? || CurrentUser.is_admin? || version.creator_id == CurrentUser.id } %>
+<% if versions.any? || CurrentUser.is_member? %>
+  <section class="pool-translation-status" aria-label="Language versions">
+    <h3>Language versions</h3>
+    <% if versions.empty? %><p>No language versions yet.</p><% end %>
+    <ul>
+      <% versions.each do |version| %>
+        <% language_name = PoolTranslationLanguage::LANGUAGES.fetch(version.language, version.language) %>
+        <li>
+          <% if version.published? %>
+            <%= link_to language_name, translated_pool_path(pool_id: pool.id, language: version.language), class: "pool-language-badge is-published" %>
+            <span>Published</span>
+          <% else %>
+            <%= link_to language_name, manage_pool_translation_path(version), class: "pool-language-badge is-draft" %>
+            <span>Draft · <%= (version.pages.map(&:post_id) & pool.post_ids).size %>/<%= pool.post_count %> pages</span>
+          <% end %>
+          <% if CurrentUser.is_admin? || version.creator_id == CurrentUser.id %> · <%= link_to "Manage", manage_pool_translation_path(version) %><% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if CurrentUser.is_member? %><p><%= link_to "Add language version", new_pool_translation_path(pool_id: pool.id) %></p><% end %>
+  </section>
+<% end %>

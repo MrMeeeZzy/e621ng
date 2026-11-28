@@ -1,0 +1,24 @@
+<% selected_url = local_assigns[:selected_url] %>
+<% pool_versions = PoolTranslation.includes(:pool).joins(:pages)
+                                     .where(pool_translation_pages: { post_id: post.id })
+                                     .select { |version| version.pool.post_ids.include?(post.id) &&
+                                       (version.published? || CurrentUser.is_admin? || version.creator_id == CurrentUser.id) } %>
+<% standalone_versions = PostTranslation.where(post_id: post.id)
+                                        .select { |version| version.published? || CurrentUser.is_admin? || version.creator_id == CurrentUser.id } %>
+<% if pool_versions.any? || standalone_versions.any? %>
+  <div class="post-language-menu">
+    <label for="post-language-select">Language</label>
+    <select id="post-language-select" class="st-button pool-language-select" aria-label="Post language">
+      <% original_url = post_path(post, pool_id: local_assigns[:pool_id]) %>
+      <option value="<%= original_url %>" <%= "selected" unless selected_url %>>Original</option>
+      <% pool_versions.sort_by { |version| [version.language, version.pool_id] }.each do |version| %>
+        <% url = translated_post_path(post_id: post.id, language: version.language, pool_id: version.pool_id) %>
+        <option value="<%= url %>" <%= "selected" if selected_url == url %>><%= PoolTranslationLanguage::LANGUAGES.fetch(version.language) %> · <%= version.display_name %><%= " (draft)" unless version.published? %></option>
+      <% end %>
+      <% standalone_versions.sort_by(&:language).each do |version| %>
+        <% url = translated_post_path(post_id: post.id, language: version.language, standalone: 1) %>
+        <option value="<%= url %>" <%= "selected" if selected_url == url %>><%= PoolTranslationLanguage::LANGUAGES.fetch(version.language) %> · independent Post<%= " (draft)" unless version.published? %></option>
+      <% end %>
+    </select>
+  </div>
+<% end %>

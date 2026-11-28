@@ -1,9 +1,12 @@
 <div id="c-pools">
   <div id="a-show">
-    <h2>
-      <%= @pool.pretty_category %>:
-      <%= link_to @pool.pretty_name, posts_path(tags: "pool:#{@pool.id}"), class: "pool-category-#{@pool.category}" %>
-    </h2>
+    <header class="pool-show-heading">
+      <h2>
+        <%= @pool.pretty_category %>:
+        <%= link_to @pool.pretty_name, posts_path(tags: "pool:#{@pool.id}"), class: "pool-category-#{@pool.category}" %>
+      </h2>
+      <%= render "pool_translations/language_selector", pool: @pool, selected_language: nil, post: nil %>
+    </header>
 
     <div id="description" class="dtext-container">
       <%= format_text(@pool.description) %>

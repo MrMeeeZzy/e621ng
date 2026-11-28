@@ -1,0 +1,60 @@
+<div id="c-posts"><div id="a-show" class="translated-post">
+  <div class="post-display" id="post-show-display">
+    <div class="search">
+      <%= render "posts/partials/common/search", title: "Posts", tags: params[:q] %>
+      <%= render "posts/partials/index/controls" %>
+    </div>
+
+    <aside class="sidebar" id="post-show-tags">
+      <%= render partial: "application/blacklist", locals: { post_id: @post.id } %>
+      <%= render partial: "pool_translations/translated_tags", locals: { post: @post, translation: @post_translation } %>
+      <%= render "pool_translations/post_sidebar", post: @post, translation: @post_translation, image_record: @post_translation,
+                 image_url: post_translation_image_path(@post_translation), manage_url: manage_post_translation_path(@post_translation), pool: nil %>
+    </aside>
+
+    <div class="content">
+      <div id="image-and-nav">
+        <% unless @post_translation.published? %><p class="translation-draft-notice">Draft preview — visible only to its creator and administrators.</p><% end %>
+        <% if @post.visible? && @post_translation.image_path.file? %>
+          <section id="image-container" class="translation-image-container" aria-label="Translated image">
+            <%= image_tag post_translation_image_path(@post_translation), id: "image", class: "fit-window", alt: "Translated Post ##{@post.id}-#{@post_translation.language}" %>
+          </section>
+          <%= render "pool_translations/resize_notice", image_url: post_translation_image_path(@post_translation) %>
+        <% elsif @post.visible? %>
+          <p class="translation-missing-image" role="alert">The translated image file is missing. <% if @post_translation.creator_id == CurrentUser.id || CurrentUser.is_admin? %><%= link_to "Manage this translation", manage_post_translation_path(@post_translation) %> to restore it.<% end %></p>
+        <% else %>
+          <p>This image is unavailable under your current viewing settings.</p>
+        <% end %>
+      </div>
+
+      <% if @post.visible? %>
+        <div id="ptbr-wrapper" class="translation-toolbar">
+          <%= render "posts/partials/show/content/vote_favorite", post: @post %>
+          <% if @post_translation.image_path.file? %>
+          <div class="ptbr-row">
+            <div class="ptbr-resize">
+              <select id="translation-image-resize-selector" class="st-button" aria-label="Select image size">
+                <option value="original">Original</option>
+                <option value="fit" selected>Fit (Horizontal)</option>
+                <option value="fitv">Fit (Vertical)</option>
+                <option value="sample">Sample (850px)</option>
+              </select>
+            </div>
+            <%= link_to "Fullscreen", post_translation_image_path(@post_translation), class: "st-button ptbr-fullscreen-button", target: "_blank", rel: "noopener noreferrer" %>
+            <%= link_to "Download", post_translation_image_path(@post_translation), class: "st-button", download: "#{@post.id}-#{@post_translation.language.downcase}.#{@post_translation.file_ext}" %>
+          </div>
+          <% end %>
+          <%= render "post_translations/language_menu", post: @post,
+                       selected_url: translated_post_path(post_id: @post.id, language: @post_translation.language, standalone: 1) %>
+        </div>
+      <% end %>
+      <%= render "pool_translations/post_below_image", post: @post, comments: @comments %>
+      <div class="adscape"></div>
+    </div>
+  </div>
+</div></div>
+<% content_for(:page_title) { "Post ##{@post.id}-#{@post_translation.language}" } %>
+<% content_for(:html_header) do %>
+  <script type="text/plain" id="post-data" data-encoding="base64"><%= post_show_base64(@post) %></script>
+<% end %>
+<%= render "post_translations/secondary_links", post: @post, translation: @post_translation, pool: nil, manage_url: manage_post_translation_path(@post_translation) %>

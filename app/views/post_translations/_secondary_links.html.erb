@@ -1,0 +1,15 @@
+<%= render "posts/partials/common/secondary_links" %>
+<% content_for(:secondary_links) do %>
+  <% if post %>
+    <li class="divider"></li>
+    <%= subnav_link_to "Original Post", post_path(post, pool_id: pool&.id) %>
+    <% if translation&.persisted? %>
+      <% translated_url = translated_post_path(post_id: post.id, language: translation.language, pool_id: pool&.id, standalone: (pool ? nil : 1)) %>
+      <%= subnav_link_to "Translation", translated_url %>
+      <% if pool %><%= subnav_link_to "Translated Pool", translated_pool_path(pool_id: pool.id, language: translation.language) %><% end %>
+      <% if manage_url && (CurrentUser.is_admin? || translation.creator_id == CurrentUser.id) %>
+        <%= subnav_link_to "Manage translation", manage_url %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

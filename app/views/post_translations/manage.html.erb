@@ -1,0 +1,45 @@
+<div id="c-pool-translations"><div id="a-manage">
+  <h2>Translation draft · Post #<%= @post.id %>-<%= @translation.language %></h2>
+  <p>Independent Post translation. There is no page sequence.</p>
+  <div class="translation-compare">
+    <section class="translation-compare-panel">
+      <h3>Original · Post #<%= @post.id %></h3>
+      <div class="translation-image-frame"><%= image_tag @post.sample_url, alt: "Original Post ##{@post.id}" %></div>
+    </section>
+    <section class="translation-compare-panel">
+      <h3>Translation · Post #<%= @post.id %>-<%= @translation.language %></h3>
+      <div class="translation-image-frame"><%= image_tag post_translation_image_path(@translation), alt: "Translated Post ##{@post.id}" %></div>
+    </section>
+  </div>
+  <p><%= link_to "View translation", translated_post_path(post_id: @post.id, language: @translation.language, standalone: 1) %></p>
+
+  <% unless @translation.published? %>
+    <%= form_with url: replace_image_post_translation_path(@translation), method: :post, multipart: true do %>
+      <%= label_tag :image, "Replace translated image" %>
+      <%= file_field_tag :image, accept: "image/png,image/jpeg,image/webp,image/gif", required: true %>
+      <%= submit_tag "Save image" %>
+    <% end %>
+  <% end %>
+
+  <% if CurrentUser.is_admin? %>
+    <section class="translation-publication">
+      <% if @translation.published? %>
+        <p>Published. Permission: <%= @translation.permission_reference %></p>
+        <%= button_to "Unpublish translation", unpublish_post_translation_path(@translation) %>
+      <% else %>
+        <h3>Review permission before publication</h3>
+        <%= form_with url: publish_post_translation_path(@translation), method: :post do %>
+          <p><%= label_tag :permission_reference, "Artist permission reference" %><br>
+            <%= text_area_tag :permission_reference, @translation.permission_reference, required: true %></p>
+          <p><%= check_box_tag :permission_confirmed, "1", false, required: true %>
+            <%= label_tag :permission_confirmed, "I verified permission from the original artist" %></p>
+          <%= submit_tag "Publish translation" %>
+        <% end %>
+      <% end %>
+    </section>
+  <% else %>
+    <p>Only staff can publish after reviewing the original artist's permission.</p>
+  <% end %>
+</div></div>
+<% content_for(:page_title) { "Manage translation of Post ##{@post.id}" } %>
+<%= render "post_translations/secondary_links", post: @post, translation: @translation, pool: nil, manage_url: manage_post_translation_path(@translation) %>

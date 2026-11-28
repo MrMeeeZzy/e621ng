@@ -1,7 +1,8 @@
 @use "colors/theme";
 
 body.c-posts.a-show,
-body.c-posts.a-show-seq {
+body.c-posts.a-show-seq,
+body.c-pool-translations.a-post {
   #page {
     // Override the theme to instead
     // project it upon the content area

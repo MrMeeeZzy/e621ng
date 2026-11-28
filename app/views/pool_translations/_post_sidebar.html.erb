@@ -1,0 +1,61 @@
+<%# locals: (post:, translation:, image_record:, image_url:, manage_url:, pool: nil) %>
+<section id="post-information">
+  <h3>Information</h3>
+  <ul class="post-sidebar-info">
+    <li class="source-links">Original Source:
+      <% post.source_array.partition { |source| !source.start_with?("-") }.flatten.each do |source| %>
+        <div class="source-link"><%= post_source_tag(source) %></div>
+      <% end %>
+    </li>
+  </ul>
+
+  <div class="post-sidebar-info post-sidebar-grid">
+    <div class="post-sidebar-label">ID</div><div class="post-sidebar-value selectable"><%= post.id %>-<%= translation.language %></div>
+    <div class="post-sidebar-label">MD5</div><div class="post-sidebar-value selectable no-overflow"><%= Digest::MD5.file(image_record.image_path).hexdigest if image_record.image_path.file? %></div>
+    <div class="post-sidebar-label">Size</div><div class="post-sidebar-value"><%= image_record.image_width %>×<%= image_record.image_height %> (<%= number_to_human_size(image_record.file_size) %>)</div>
+    <div class="post-sidebar-label">Type</div><div class="post-sidebar-value selectable"><%= image_record.file_ext.upcase %></div>
+    <div class="post-sidebar-label">Status</div><div class="post-sidebar-value"><%= translation.published? ? "Published" : "Draft" %> translation</div>
+    <div class="post-sidebar-break"></div>
+    <div class="post-sidebar-label">Rating</div><div class="post-sidebar-value" id="sidebar-rating"><%= pretty_html_rating(post) %></div>
+    <div class="post-sidebar-label">Score</div><div class="post-sidebar-value" id="sidebar-score"><%= post_score_block(post) %></div>
+    <div class="post-sidebar-label">Faves</div><div class="post-sidebar-value" id="sidebar-favcount"><%= post.fav_count %> <% unless post.hide_favorites_list? && !CurrentUser.is_staff? %><%= link_to "Show", post_favorites_path(post.id) if post.fav_count.positive? %><% end %></div>
+    <div class="post-sidebar-break"></div>
+    <div class="post-sidebar-label">Original</div><div class="post-sidebar-value"><%= link_to "Post ##{post.id}", post_path(post, pool_id: pool&.id) %></div>
+    <% if pool %>
+      <div class="post-sidebar-label">Pool</div><div class="post-sidebar-value"><%= link_to translation.display_name, translated_pool_path(pool_id: pool.id, language: translation.language) %></div>
+    <% end %>
+  </div>
+  <p class="translation-original-context">Rating, score and favorites are shared with the original Post.</p>
+
+  <ul class="post-sidebar-info">
+    <li>Translated: <%= time_ago_in_words_tagged(translation.created_at) %></li>
+    <li>Translator: <%= link_to_user(translation.creator) %></li>
+    <li>Original posted: <%= link_to time_ago_in_words_tagged(post.created_at), post_path(post, pool_id: pool&.id) %></li>
+  </ul>
+</section>
+
+<section id="post-options">
+  <h3>Options</h3>
+  <ul>
+    <% if image_record.image_path.file? %>
+      <li><%= link_to "Download translation", image_url, download: "#{post.id}-#{translation.language.downcase}.#{image_record.file_ext}" %></li>
+    <% end %>
+    <li><%= link_to "Open original Post", post_path(post, pool_id: pool&.id) %></li>
+    <% if CurrentUser.is_admin? || translation.creator_id == CurrentUser.id %>
+      <li><%= link_to "Manage translation", manage_url %></li>
+    <% end %>
+    <li><%= link_to "Original Post options", post_path(post, pool_id: pool&.id, anchor: "post-options") %></li>
+  </ul>
+</section>
+
+<section id="post-history">
+  <h3>History</h3>
+  <p class="translation-original-context">Original Post</p>
+  <%= render "posts/partials/show/sidebar/history", post: post %>
+</section>
+
+<section id="post-related-images">
+  <h3>Related</h3>
+  <p class="translation-original-context">Original Post</p>
+  <%= render "posts/partials/show/sidebar/related", post: post %>
+</section>

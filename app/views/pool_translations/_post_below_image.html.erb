@@ -1,0 +1,8 @@
+<%= render "posts/partials/show/content/details", post: post %>
+
+<% unless CurrentUser.hide_comments? %>
+  <section id="comments" class="comments translation-comments">
+    <p class="translation-original-context">Comments are shared with the original Post.</p>
+    <%= render "comments/partials/index/list", comments: comments, post: post, show_header: false %>
+  </section>
+<% end %>

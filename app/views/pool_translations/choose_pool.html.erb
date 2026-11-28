@@ -1,0 +1,13 @@
+<div id="c-posts"><div id="a-show">
+  <h2>Choose a translation for Post #<%= @post.id %>-<%= params[:language].upcase %></h2>
+  <p>This original Post has more than one translation source. Choose one:</p>
+  <ul>
+    <% if @post_translation %>
+      <li><%= link_to "Independent Post translation", translated_post_path(post_id: @post.id, language: @post_translation.language, standalone: 1) %></li>
+    <% end %>
+    <% @versions.each do |version| %>
+      <li><%= link_to version.display_name, translated_post_path(post_id: @post.id, language: version.language, pool_id: version.pool_id) %></li>
+    <% end %>
+  </ul>
+</div></div>
+<%= render "post_translations/secondary_links", post: @post, translation: nil, pool: nil, manage_url: nil %>

@@ -1,6 +1,7 @@
 <div id="c-pools">
   <div id="a-edit">
     <h2>Edit Pool: <%= @pool.pretty_name %></h2>
+    <%= render "pool_translations/status", pool: @pool %>
 
     <%= custom_form_for(@pool) do |f| %>
       <%= error_messages_for "pool" %>

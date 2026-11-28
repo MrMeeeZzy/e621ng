@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Pool < ApplicationRecord
+  has_many :pool_translations, dependent: :destroy
   class RevertError < StandardError
   end
 

@@ -1,0 +1,76 @@
+<div id="c-posts"><div id="a-show" class="translated-post">
+  <div class="post-display" id="post-show-display">
+    <div class="search">
+      <%= render "posts/partials/common/search", title: "Posts", tags: params[:q] %>
+      <%= render "posts/partials/index/controls" %>
+    </div>
+
+    <aside class="sidebar" id="post-show-tags">
+      <%= render partial: "application/blacklist", locals: { post_id: @post.id } %>
+      <%= render partial: "translated_tags", locals: { post: @post, translation: @translation } %>
+      <%= render "pool_translations/post_sidebar", post: @post, translation: @translation, image_record: @page,
+                 image_url: pool_translation_page_image_path(@page), manage_url: manage_pool_translation_path(@translation, post_id: @post.id), pool: @pool %>
+    </aside>
+
+    <div class="content">
+      <div id="image-and-nav">
+        <% previous_id = @pool.previous_post_id(@post.id) %>
+        <% next_id = @pool.next_post_id(@post.id) %>
+        <nav class="nav-block pool-nav" aria-label="Pool pages">
+          <ul><li class="pool-nav-item">
+            <% if @pool.first_post?(@post.id) %><span class="nav-link first">« First</span><% else %><%= link_to "« First", translated_post_path(post_id: @pool.post_ids.first, language: @translation.language, pool_id: @pool.id), class: "nav-link first" %><% end %>
+            <% if previous_id %><%= link_to "‹ Prev", translated_post_path(post_id: previous_id, language: @translation.language, pool_id: @pool.id), class: "nav-link prev", rel: "prev" %><% else %><span class="nav-link prev">‹ Prev</span><% end %>
+            <span class="nav-name">
+              <%= image_tag "/images/translate-white.svg", class: "pool-translation-icon", alt: "", aria: { hidden: true } %>
+              <%= link_to "Pool: #{@translation.display_name}", translated_pool_path(pool_id: @pool.id, language: @translation.language), title: "page #{@pool.page_number(@post.id)}/#{@pool.post_count}" %>
+            </span>
+            <% if next_id %><%= link_to "Next ›", translated_post_path(post_id: next_id, language: @translation.language, pool_id: @pool.id), class: "nav-link next", rel: "next" %><% else %><span class="nav-link next">Next ›</span><% end %>
+            <% if @pool.last_post?(@post.id) %><span class="nav-link last">Last »</span><% else %><%= link_to "Last »", translated_post_path(post_id: @pool.post_ids.last, language: @translation.language, pool_id: @pool.id), class: "nav-link last" %><% end %>
+            <%= render "pool_translations/language_selector", pool: @pool, post: @post, selected_language: @translation.language, compact: true, drawer: true %>
+          </li></ul>
+        </nav>
+        <% unless @translation.published? %><p class="translation-draft-notice">Draft preview — visible only to its creator and administrators.</p><% end %>
+        <% if @post.visible? && @page.image_path.file? %>
+          <section id="image-container" class="translation-image-container" aria-label="Translated page">
+            <%= image_tag pool_translation_page_image_path(@page), id: "image", class: "fit-window", alt: "Translated page ##{@post.id}-#{@translation.language}" %>
+          </section>
+          <%= render "pool_translations/resize_notice", image_url: pool_translation_page_image_path(@page) %>
+        <% elsif @post.visible? %>
+          <p class="translation-missing-image" role="alert">The translated image file is missing. <% if @translation.creator_id == CurrentUser.id || CurrentUser.is_admin? %><%= link_to "Manage this translation", manage_pool_translation_path(@translation, post_id: @post.id) %> to restore it.<% end %></p>
+        <% else %>
+          <p>This image is unavailable under your current viewing settings.</p>
+        <% end %>
+      </div>
+
+      <% if @post.visible? %>
+        <div id="ptbr-wrapper" class="translation-toolbar">
+          <%= render "posts/partials/show/content/vote_favorite", post: @post %>
+          <% if @page.image_path.file? %>
+          <div class="ptbr-row">
+            <div class="ptbr-resize">
+              <select id="translation-image-resize-selector" class="st-button" aria-label="Select image size">
+                <option value="original">Original</option>
+                <option value="fit" selected>Fit (Horizontal)</option>
+                <option value="fitv">Fit (Vertical)</option>
+                <option value="sample">Sample (850px)</option>
+              </select>
+            </div>
+            <%= link_to "Fullscreen", pool_translation_page_image_path(@page), class: "st-button ptbr-fullscreen-button", target: "_blank", rel: "noopener noreferrer" %>
+            <%= link_to "Download", pool_translation_page_image_path(@page), class: "st-button", download: "#{@post.id}-#{@translation.language.downcase}.#{@page.file_ext}" %>
+          </div>
+          <% end %>
+          <%= render "post_translations/language_menu", post: @post, pool_id: @pool.id,
+                       selected_url: translated_post_path(post_id: @post.id, language: @translation.language, pool_id: @pool.id) %>
+        </div>
+      <% end %>
+
+      <%= render "pool_translations/post_below_image", post: @post, comments: @comments %>
+      <div class="adscape"></div>
+    </div>
+  </div>
+</div></div>
+<% content_for(:page_title) { "Post ##{@post.id}-#{@translation.language}" } %>
+<% content_for(:html_header) do %>
+  <script type="text/plain" id="post-data" data-encoding="base64"><%= post_show_base64(@post) %></script>
+<% end %>
+<%= render "post_translations/secondary_links", post: @post, translation: @translation, pool: @pool, manage_url: manage_pool_translation_path(@translation, post_id: @post.id) %>

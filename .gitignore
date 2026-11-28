@@ -32,6 +32,7 @@ tmp/*
 tmp/*.jpg
 tmp/*.png
 public/data
+/storage/translations/
 .overmind.sock
 db/exports/*.csv.gz
 

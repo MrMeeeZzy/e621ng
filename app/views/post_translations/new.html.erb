@@ -1,0 +1,35 @@
+<div id="c-pool-translations"><div id="a-new">
+  <h2>Translate Post #<%= @post.id %></h2>
+  <p>This translation belongs to one Post. It has no comic page order or Pool navigation. Staff reviews the artist's permission before publication.</p>
+  <% if @translation.errors.any? %>
+    <div class="notice notice-error"><%= @translation.errors.full_messages.join("; ") %></div>
+  <% end %>
+
+  <%= form_with url: post_translations_path, method: :post, multipart: true do %>
+    <%= hidden_field_tag :post_id, @post.id %>
+    <div class="pool-language-search">
+      <%= label_tag :pool_translation_language_search, "Search languages by English name" %>
+      <div class="pool-language-search-input-wrap">
+        <%= search_field_tag :pool_translation_language_search, nil, placeholder: "e.g. Russian, Spanish, Japanese", autocomplete: "off", role: "combobox", aria: { autocomplete: "list", expanded: "false", controls: "pool-language-suggestions", describedby: "pool-language-search-status" } %>
+        <ul id="pool-language-suggestions" class="ui-autocomplete-dropdown pool-language-suggestions" role="listbox" hidden></ul>
+      </div>
+      <%= label_tag :pool_translation_language, "Translation language" %>
+      <%= select_tag :language, options_for_select(PoolTranslationLanguage::OPTIONS, @translation.language), prompt: "Choose a language", id: "pool_translation_language", required: true %>
+      <span id="pool-language-search-status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="translation-compare">
+      <section class="translation-compare-panel">
+        <h3>Original · Post #<%= @post.id %></h3>
+        <div class="translation-image-frame"><%= image_tag @post.sample_url, alt: "Original Post ##{@post.id}" %></div>
+      </section>
+      <section class="translation-compare-panel">
+        <h3>Translated image</h3>
+        <div class="translation-image-frame"><span>Select an image to create a draft.</span></div>
+        <p><%= file_field_tag :image, accept: "image/png,image/jpeg,image/webp,image/gif", required: true %></p>
+      </section>
+    </div>
+    <%= submit_tag "Upload translation and create draft" %>
+  <% end %>
+</div></div>
+<% content_for(:page_title) { "Translate Post ##{@post.id}" } %>
+<%= render "post_translations/secondary_links", post: @post, translation: nil, pool: nil, manage_url: nil %>

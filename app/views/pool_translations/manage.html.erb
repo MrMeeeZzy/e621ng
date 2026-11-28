@@ -1,0 +1,137 @@
+<div id="c-pool-translations"><div id="a-manage">
+  <header class="translation-heading">
+    <div>
+      <h2>Translate: <%= @pool.pretty_name %></h2>
+      <p>Pool #<%= @pool.id %>-<%= @translation.language %> · <%= @translation.published? ? "Published" : "Draft" %></p>
+    </div>
+    <p><%= link_to "Original Pool", pool_path(@pool) %>
+      <% if @translation.published? %> · <%= link_to "Translated Pool", translated_pool_path(pool_id: @pool.id, language: @translation.language) %><% end %></p>
+  </header>
+
+  <section class="translation-title-editor">
+    <h3>Translated Pool name (<%= PoolTranslationLanguage::LANGUAGES.fetch(@translation.language) %>)</h3>
+    <%= form_with model: @translation, url: update_title_pool_translation_path(@translation), method: :patch do |form| %>
+      <%= form.text_field :translated_name, maxlength: 250, placeholder: @pool.pretty_name, class: "translation-title-input", aria: { label: "Translated Pool name" } %>
+      <%= form.submit "Save translated name" %>
+    <% end %>
+    <p>The original Pool keeps its own name. A translated name is required for publication.</p>
+  </section>
+
+  <% if @source_posts.empty? %>
+    <p>Add pages to the original Pool before preparing a translation.</p>
+  <% else %>
+    <p id="translation-page-count"><%= @pages.size %> of <%= @source_posts.size %> pages uploaded. Each original page can have one translated image.</p>
+    <div class="translation-page-controls">
+      <button type="button" id="translation-prev-page" aria-label="Previous comic page">← Previous page</button>
+      <h3 id="translation-selected-heading">Page <%= @pool.page_number(@selected_post.id) %> of <%= @pool.post_count %> · Post #<%= @selected_post.id %> → #<%= @selected_post.id %>-<%= @translation.language %></h3>
+      <button type="button" id="translation-next-page" aria-label="Next comic page">Next page →</button>
+    </div>
+    <div class="translation-compare" aria-label="Original and translated page">
+      <section class="translation-compare-panel">
+        <h4 id="translation-original-heading">Original · Post #<%= @selected_post.id %></h4>
+        <div class="translation-image-frame">
+          <%= image_tag (@selected_post.sample_url if @selected_post.visible? && @selected_post.is_image?) || "", id: "translation-original-preview", alt: "Original page #{@pool.page_number(@selected_post.id)}", hidden: !(@selected_post.visible? && @selected_post.is_image?) %>
+          <p id="translation-original-empty" <%= "hidden" if @selected_post.visible? && @selected_post.is_image? %>>The original cannot be previewed with the current viewing settings.</p>
+        </div>
+        <p><%= link_to "Open original Post ↗", post_path(@selected_post, pool_id: @pool.id), id: "translation-original-link", target: "_blank", rel: "noopener noreferrer" %> · Rating <span id="translation-original-rating"><%= @selected_post.rating.upcase %></span></p>
+        <%= render partial: "original_tags", locals: { posts: @source_posts, selected_post: @selected_post } %>
+      </section>
+
+      <section class="translation-compare-panel">
+        <h4 id="translation-translated-heading" data-language="<%= @translation.language %>">Translation · Post #<%= @selected_post.id %>-<%= @translation.language %></h4>
+        <p class="translation-text-meta">Meta · Text language: <strong id="translation-text-tag"><%= @translation.text_tag_name %></strong></p>
+        <div class="translation-image-frame">
+          <%= image_tag "", id: "translation-local-preview", alt: "Selected translation preview", hidden: true %>
+          <%= image_tag (@selected_page ? pool_translation_page_image_path(@selected_page) : ""), id: "translation-stored-preview", alt: "Translated page #{@pool.page_number(@selected_post.id)}", hidden: !@selected_page %>
+          <p id="translation-preview-empty" <%= "hidden" if @selected_page.present? %>>No translated image uploaded for this page yet.</p>
+        </div>
+        <p id="translation-stored-details"><%= "#{@selected_page.image_width} × #{@selected_page.image_height} · #{number_to_human_size(@selected_page.file_size)}" if @selected_page %></p>
+        <% if @selected_post.is_image? %>
+          <%= form_with url: add_page_pool_translation_path(@translation), multipart: true, class: "translation-upload-form", html: { hidden: @translation.published? && @selected_page.present? }, data: { published: @translation.published?, manage_url: manage_pool_translation_path(@translation) } do |form| %>
+            <%= hidden_field_tag :post_id, @selected_post.id %>
+            <div id="translation-dropzone" class="translation-dropzone">
+              <%= label_tag :image, @selected_page ? "Drop a replacement image here" : "Drop the translated image here", id: "translation-drop-label" %>
+              <p>Choose one PNG, JPEG, WebP or GIF file. You can select another comic page and stage its image before saving both.</p>
+              <%= file_field_tag :image, accept: "image/png,image/jpeg,image/webp,image/gif", required: true %>
+            </div>
+            <p id="translation-upload-feedback" role="status" aria-live="polite"></p>
+            <p id="translation-local-preview-note" hidden>Preview only — upload the image to save it.</p>
+            <% if @translation.published? %><p>This new page will be visible to readers after you upload it.</p><% end %>
+            <%= form.submit @selected_page ? "Replace image" : "Upload image", id: "translation-upload-submit" %>
+          <% end %>
+          <% if @translation.published? %><p id="translation-published-page-note" <%= "hidden" unless @selected_page %>>Unpublish this language version before replacing this page.</p><% end %>
+        <% elsif !@selected_post.is_image? %>
+          <p>This prototype supports image Posts only.</p>
+        <% end %>
+      </section>
+    </div>
+    <h3>Comic pages</h3>
+    <nav class="translation-page-list" aria-label="Comic pages">
+      <% @source_posts.each_with_index do |post, index| %>
+        <% page = @pages[post.id] %>
+        <%= link_to manage_pool_translation_path(@translation, post_id: post.id),
+                    class: "translation-page-link#{' is-current' if post.id == @selected_post.id}",
+                    data: { post_id: post.id, page_number: index + 1, original_url: (post.sample_url if post.visible? && post.is_image?),
+                            original_post_url: post_path(post, pool_id: @pool.id),
+                            rating: post.rating.upcase, image_post: post.is_image?,
+                            translation_url: (pool_translation_page_image_path(page) if page),
+                            translation_details: ("#{page.image_width} × #{page.image_height} · #{number_to_human_size(page.file_size)}" if page) },
+                    aria: { current: (post.id == @selected_post.id ? "page" : nil) } do %>
+          <strong>Page <%= index + 1 %></strong>
+          <span class="translation-card-images">
+            <% if post.visible? && post.is_image? %>
+              <%= image_tag post.sample_url, alt: "Original page #{index + 1}", loading: "lazy" %>
+            <% else %>
+              <span>Original unavailable</span>
+            <% end %>
+            <% if page %>
+              <%= image_tag pool_translation_page_image_path(page), class: "translation-card-translation", alt: "Translated page #{index + 1}", loading: "lazy" %>
+            <% else %>
+              <span class="translation-card-translation translation-card-empty">No translation</span>
+            <% end %>
+          </span>
+          <span>#<%= post.id %> → #<%= post.id %>-<%= @translation.language %></span>
+          <small class="translation-card-status"><%= page ? "Translation uploaded" : "Needs translation" %></small>
+        <% end %>
+      <% end %>
+    </nav>
+
+    <% unless @translation.published? %>
+      <section class="translation-archive" aria-label="Import several translated pages">
+        <h3>Import several pages</h3>
+        <p>Name image files in page order (for example, 01.png, 02.png). Review each match with the original before saving. At most <%= @source_posts.size %> pages can be uploaded.</p>
+        <label for="translation-batch-input">Choose multiple images</label>
+        <input type="file" id="translation-batch-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+        <label for="translation-archive-input">Or choose a ZIP archive</label>
+        <%= file_field_tag :translation_archive, id: "translation-archive-input", accept: ".zip,application/zip" %>
+        <p id="translation-archive-feedback" role="status" aria-live="polite"></p>
+        <div id="translation-archive-review" hidden>
+          <h4>Check page matches</h4>
+          <div id="translation-archive-matches" class="translation-archive-matches"></div>
+          <button type="button" id="translation-archive-save">Save matched pages</button>
+        </div>
+      </section>
+    <% end %>
+  <% end %>
+
+  <section class="translation-publication">
+    <% if @translation.published? %>
+      <p>This translation is visible to readers.</p>
+      <% if CurrentUser.is_admin? %><%= button_to "Unpublish to edit", unpublish_pool_translation_path(@translation), method: :post %><% end %>
+    <% elsif CurrentUser.is_admin? %>
+      <h3>Publish this language version</h3>
+      <p>Every page above needs a translated image. Permission is confirmed once for this Pool translation, covering all its pages.</p>
+      <%= form_with url: publish_pool_translation_path(@translation) do |form| %>
+        <p><%= label_tag :permission_reference, "Evidence or reference for the original artist's permission" %></p>
+        <p><%= text_area_tag :permission_reference, @translation.permission_reference, required: true, rows: 3 %></p>
+        <p><%= check_box_tag :permission_confirmed, "1", false, required: true %> <%= label_tag :permission_confirmed, "I have verified permission to publish this translation" %></p>
+        <%= form.submit "Publish language version" %>
+      <% end %>
+    <% else %>
+      <h3>Translation draft</h3>
+      <p>Upload every page, then provide the original artist's permission to a staff member for review. Only staff can publish this translation.</p>
+    <% end %>
+  </section>
+</div></div>
+<%= render "pool_translations/secondary_links" %>
+<% content_for(:page_title) { "Translate Pool ##{@pool.id}-#{@translation.language}" } %>

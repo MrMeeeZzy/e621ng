@@ -101,72 +101,7 @@
         </section>
       <% end %>
 
-      <% if @post.description.present? %>
-        <div id="post-description-container" class="styled-dtext">
-          <%= render "posts/partials/show/content/description", post: @post %>
-        </div>
-      <% end %>
-
-      <%# Determine which recommender tabs to show %>
-      <% artist_tab_available = PostSets::Recommended.available_for?(@post, :artist) %>
-      <% tags_tab_available = PostSets::Recommended.available_for?(@post, :tags) %>
-
-      <% if artist_tab_available || tags_tab_available %>
-        <div
-          id="post-recommendations"
-          data-visible="<%= cookies[:post_recs] != "1" %>"
-          data-action="artist"
-          data-status="waiting"
-        >
-          <div id="post-recommendations-tabs" role="tablist">
-            <% if artist_tab_available %>
-            <button
-              type="button"
-              role="tab"
-              class="st-button"
-              id="post-recommendations-tab-artist"
-              data-action="artist"
-              aria-controls="post-recommendations-list"
-              aria-selected="true"
-            >From the Artist</button>
-            <% end %>
-            <% if tags_tab_available %>
-            <button
-              type="button"
-              role="tab"
-              class="st-button"
-              id="post-recommendations-tab-tags"
-              data-action="tags"
-              aria-controls="post-recommendations-list"
-              aria-selected="false"
-            >Similar</button>
-            <% end %>
-          </div>
-          <div id="post-recommendations-toggle">
-            <button
-              type="button"
-              class="st-button"
-              data-action="reveal"
-              aria-controls="post-recommendations"
-              aria-expanded="<%= cookies[:post_recs] != "1" %>"
-              aria-label="<%= cookies[:post_recs] == "1" ? "Show" : "Hide" %> Recommendations"
-              data-hotkey="postrec"
-            >
-              <span>Show Recommendations</span>
-              <%= svg_icon(:eye_off) %>
-            </button>
-          </div>
-          <div id="post-recommendations-list" role="tabpanel" aria-labelledby="post-recommendations-tab-artist" tabindex="0">
-            <% 6.times do %>
-              <article class="thumbnail placeholder"></article>
-            <% end %>
-          </div>
-        </div>
-      <% end %>
-
-      <% if CurrentUser.user.is_member? && @post.subscribable_artist_tags.any? %>
-        <%= render "posts/partials/show/content/artist_subscribe", post: @post %>
-      <% end %>
+      <%= render "posts/partials/show/content/details", post: @post %>
 
       <section id="note-staging" style="display: none;">
         <% if @post.can_have_notes? && @post.has_notes?  %>

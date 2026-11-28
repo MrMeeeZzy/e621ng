@@ -18,6 +18,13 @@
             </td>
             <td>
               <%= link_to pool.pretty_name, pool_path(pool) %>
+              <% @translation_versions_by_pool.fetch(pool.id, []).select { |version| version.published? || version.pages.any? { |page| pool.post_ids.include?(page.post_id) } }.each do |version| %>
+                <% if version.published? %>
+                  <%= link_to PoolTranslationLanguage::LANGUAGES.fetch(version.language, version.language), translated_pool_path(pool_id: pool.id, language: version.language), class: "pool-language-badge is-published", title: "Translation published" %>
+                <% else %>
+                  <%= link_to "#{PoolTranslationLanguage::LANGUAGES.fetch(version.language, version.language)} draft", manage_pool_translation_path(version), class: "pool-language-badge is-draft", title: "Translation draft visible only to its creator and administrators" %>
+                <% end %>
+              <% end %>
 
               <% if pool.last_page > 1 %>
                 <%= link_to "page #{pool.last_page}", pool_path(pool, :page => pool.last_page), :class => "last-page" %>

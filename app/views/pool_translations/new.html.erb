@@ -1,0 +1,103 @@
+<div id="c-pool-translations"><div id="a-new">
+  <h2>New language version for <%= link_to @pool.pretty_name, pool_path(@pool) %></h2>
+  <p>The draft is created when its first translated page is uploaded. A staff member reviews permission before publication.</p>
+  <% if @translation.errors.any? %><p><%= @translation.errors.full_messages.join("; ") %></p><% end %>
+  <% if @page&.errors&.any? %><p><%= @page.errors.full_messages.join("; ") %></p><% end %>
+  <% if @source_posts.empty? %>
+    <p>Add an image Post to the original Pool before preparing a translation.</p>
+  <% else %>
+    <% selected_post = @source_posts.find { |post| post.id.to_s == params[:post_id].to_s } || @source_posts.first %>
+    <%= form_with model: @translation, url: pool_translations_path, multipart: true,
+                  class: "translation-upload-form translation-creation-form", data: { create_draft: true } do |form| %>
+      <%= form.hidden_field :pool_id, value: @pool.id %>
+      <div class="pool-language-search">
+        <%= label_tag :pool_translation_language_search, "Search languages by English name" %>
+        <div class="pool-language-search-input-wrap">
+          <%= search_field_tag :pool_translation_language_search, nil, placeholder: "e.g. Russian, Spanish, Japanese", autocomplete: "off", role: "combobox", aria: { autocomplete: "list", expanded: "false", controls: "pool-language-suggestions", describedby: "pool-language-search-status" } %>
+          <ul id="pool-language-suggestions" class="ui-autocomplete-dropdown pool-language-suggestions" role="listbox" hidden></ul>
+        </div>
+        <%= form.label :language, "Translation language" %>
+        <%= form.select :language, PoolTranslationLanguage::OPTIONS, { prompt: "Choose a language" }, { required: true, data: { text_tags: PoolTranslationLanguage::TEXT_TAGS.to_json } } %>
+        <span id="pool-language-search-status" role="status" aria-live="polite"></span>
+      </div>
+
+      <p>
+        <%= form.label :translated_name, "Translated comic title" %><br>
+        <%= form.text_field :translated_name, maxlength: 250, placeholder: @pool.pretty_name, class: "translation-title-input" %><br>
+        <small>This title appears only in this language. You can add it later, before publication.</small>
+      </p>
+
+      <p id="translation-page-count">0 of <%= @source_posts.size %> pages uploaded. Select pages below, or import several images together.</p>
+      <div class="translation-page-controls">
+        <button type="button" id="translation-prev-page" aria-label="Previous comic page">← Previous page</button>
+        <h3 id="translation-selected-heading">Page <%= @pool.page_number(selected_post.id) %> of <%= @source_posts.size %> · Post #<%= selected_post.id %> → #<%= selected_post.id %></h3>
+        <button type="button" id="translation-next-page" aria-label="Next comic page">Next page →</button>
+      </div>
+      <div class="translation-compare" aria-label="Original and translated page">
+        <section class="translation-compare-panel">
+          <h4 id="translation-original-heading">Original · Post #<%= selected_post.id %></h4>
+          <div class="translation-image-frame">
+            <%= image_tag selected_post.sample_url, id: "translation-original-preview", alt: "Original page #{@pool.page_number(selected_post.id)}" %>
+            <p id="translation-original-empty" hidden>The original cannot be previewed with the current viewing settings.</p>
+          </div>
+          <p><%= link_to "Open original Post ↗", post_path(selected_post, pool_id: @pool.id), id: "translation-original-link", target: "_blank", rel: "noopener noreferrer" %> · Rating <span id="translation-original-rating"><%= selected_post.rating.upcase %></span></p>
+          <%= render partial: "original_tags", locals: { posts: @source_posts, selected_post: selected_post } %>
+        </section>
+        <section class="translation-compare-panel">
+          <h4 id="translation-translated-heading" data-language="">Translation · Post #<%= selected_post.id %></h4>
+          <p class="translation-text-meta">Meta · Text language: <strong id="translation-text-tag">Choose a language</strong></p>
+          <div class="translation-image-frame">
+            <%= image_tag "", id: "translation-local-preview", alt: "Selected translation preview", hidden: true %>
+            <%= image_tag "", id: "translation-stored-preview", alt: "Saved translation", hidden: true %>
+            <p id="translation-preview-empty">No translated image selected for this page yet.</p>
+          </div>
+          <p id="translation-stored-details"></p>
+          <p><%= label_tag :post_id, "First page to translate" %> <%= select_tag :post_id, options_for_select(@source_posts.map { |post| ["Page #{@pool.page_number(post.id)} · Post ##{post.id}", post.id] }, selected_post.id), required: true %></p>
+          <div id="translation-dropzone" class="translation-dropzone">
+            <%= label_tag :image, "Drop the translated image here", id: "translation-drop-label" %>
+            <p>Choose one PNG, JPEG, WebP or GIF file. You can select another comic page and stage its image before saving both.</p>
+            <%= file_field_tag :image, accept: "image/png,image/jpeg,image/webp,image/gif", required: true %>
+          </div>
+          <p id="translation-upload-feedback" role="status" aria-live="polite"></p>
+          <p id="translation-local-preview-note" hidden>Preview only — upload the image to save it.</p>
+          <%= form.submit "Upload first page and create draft", id: "translation-upload-submit" %>
+        </section>
+      </div>
+      <h3>Comic pages</h3>
+      <nav class="translation-page-list" aria-label="Comic pages">
+        <% @source_posts.each_with_index do |post, index| %>
+          <%= link_to new_pool_translation_path(pool_id: @pool.id, post_id: post.id),
+                      class: "translation-page-link#{' is-current' if post.id == selected_post.id}",
+                      data: { post_id: post.id, page_number: @pool.page_number(post.id),
+                              original_url: (post.sample_url if post.visible? && post.is_image?),
+                              original_post_url: post_path(post, pool_id: @pool.id),
+                              rating: post.rating.upcase, image_post: post.is_image? },
+                      aria: { current: (post.id == selected_post.id ? "page" : nil) } do %>
+            <strong>Page <%= @pool.page_number(post.id) %></strong>
+            <span class="translation-card-images">
+              <%= image_tag post.sample_url, alt: "Original page #{@pool.page_number(post.id)}", loading: "lazy" %>
+              <span class="translation-card-translation translation-card-empty">No translation</span>
+            </span>
+            <span>#<%= post.id %> → #<%= post.id %>-<span class="translation-card-language">language</span></span>
+            <small class="translation-card-status">Needs translation</small>
+          <% end %>
+        <% end %>
+      </nav>
+      <section class="translation-archive" aria-label="Import several translated pages">
+        <h3>Import several pages</h3>
+        <p>Name image files in page order (for example, 01.png, 02.png). Review each match with the original before saving. At most <%= @source_posts.size %> pages can be uploaded.</p>
+        <label for="translation-batch-input">Choose multiple images</label>
+        <input type="file" id="translation-batch-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+        <label for="translation-archive-input">Or choose a ZIP archive</label>
+        <input type="file" id="translation-archive-input" accept=".zip,application/zip">
+        <p id="translation-archive-feedback" role="status" aria-live="polite"></p>
+        <div id="translation-archive-review" hidden>
+          <h4>Check page matches</h4>
+          <div id="translation-archive-matches" class="translation-archive-matches"></div>
+          <button type="button" id="translation-archive-save">Create draft and save matched pages</button>
+        </div>
+      </section>
+    <% end %>
+  <% end %>
+</div></div>
+<%= render "pool_translations/secondary_links" %>

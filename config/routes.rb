@@ -318,6 +318,29 @@ Rails.application.routes.draw do
     end
   end
   resources :note_versions, only: %i[index]
+  get "pools/:pool_id-:language", to: "pool_translations#show", as: :translated_pool,
+      constraints: { pool_id: /\d+/, language: /[A-Za-z]{2}/ }, format: false
+  get "posts/:post_id-:language", to: "pool_translations#post", as: :translated_post,
+      constraints: { post_id: /\d+/, language: /[A-Za-z]{2}/ }, format: false
+  get "pool_translation_pages/:id/image", to: "pool_translations#image", as: :pool_translation_page_image
+  get "post_translations/:id/image", to: "post_translations#image", as: :post_translation_image
+  resources :post_translations, only: %i[new create] do
+    member do
+      get :manage
+      post :replace_image
+      post :publish
+      post :unpublish
+    end
+  end
+  resources :pool_translations, only: %i[new create] do
+    member do
+      get :manage
+      patch :update_title
+      post :add_page
+      post :publish
+      post :unpublish
+    end
+  end
   resources :pools do
     member do
       put :revert

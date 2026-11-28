@@ -1,9 +1,13 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "skipLibCheck": true
+  },
   // Scoped type-check for the migrated Vue/TS surface. Whole directories are
   // globbed only where every file is already TS / `<script setup lang="ts">`;
   // files elsewhere stay explicit until their directory is fully migrated.
   "include": [
+    "app/javascript/entrypoints/v_pool-translations_manage.ts",
     "app/javascript/src/js/jquery-shims.d.ts",
     "app/javascript/src/js/models/Favorite.ts",
     "app/javascript/src/js/models/Post.ts",

@@ -9,6 +9,13 @@ class PoolsController < ApplicationController
   def index
     @pools = Pool.search(search_params).paginate(params[:page], limit: params[:limit], search_count: params[:search])
     respond_with(@pools) do |format|
+      format.html do
+        versions = PoolTranslation.includes(:pages).where(pool_id: @pools.map(&:id))
+        unless CurrentUser.is_admin?
+          versions = CurrentUser.is_member? ? versions.where("published_at IS NOT NULL OR creator_id = ?", CurrentUser.id) : versions.published
+        end
+        @translation_versions_by_pool = versions.order(:language).group_by(&:pool_id)
+      end
       format.json do
         render json: @pools.to_json
         expires_in params[:expiry].to_i.days if params[:expiry]

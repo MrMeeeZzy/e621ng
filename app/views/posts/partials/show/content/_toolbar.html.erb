@@ -2,63 +2,7 @@
 <section id="ptbr-wrapper">
 <div class="ptbr-row">
 
-<% if CurrentUser.is_member? %>
-  <%# ===== VOTE ===== #%>
-  <div
-    class="ptbr-vote"
-    data-score="<%= @post.score %>"
-    data-up="<%= @post.up_score %>"
-    data-down="<%= @post.down_score %>"
-    data-state="<%= post_score_state(@post) %>"
-    data-vote="<%= @post.own_vote.nil? ? 0 : @post.own_vote.score %>"
-  >
-    <button
-      class="st-button kinetic ptbr-vote-button"
-      data-action="1"
-      processing="false"
-      title="Vote Up"
-    ><%= svg_icon(:chevron_up) %></button>
-    <button class="st-button kinetic ptbr-score" title="Post Score">
-      <%= @post.score %>
-    </button>
-    <span class="ptbr-breakdown hidden">
-      <span><%= @post.up_score %></span><span><%= @post.down_score %></span>
-    </span>
-    <button
-      class="st-button kinetic ptbr-vote-button"
-      data-action="-1"
-      processing="false"
-      title="Vote Down"
-    ><%= svg_icon(:chevron_down) %></button>
-  </div>
-
-  <%# ===== FAVORITE ===== #%>
-  <div class="ptbr-favorite">
-    <button
-      class="st-button kinetic ptbr-favorite-button anim"
-      favorited="<%= @post.is_favorited? %>"
-      processing="false"
-      title="Favorite"
-    >
-      <%= svg_icon(:star) %>
-    </button>
-  </div>
-<% else %>
-  <div
-    class="ptbr-vote"
-    data-score="<%= @post.score %>"
-    data-up="<%= @post.up_score %>"
-    data-down="<%= @post.down_score %>"
-    data-state="<%= post_score_state(@post) %>"
-  >
-    <button class="st-button kinetic ptbr-score anonymous" title="Score">
-      <%= @post.score %>
-    </button>
-    <span class="ptbr-breakdown hidden">
-      <span><%= @post.up_score %></span><span><%= @post.down_score %></span>
-    </span>
-  </div>
-<% end %>
+<%= render "posts/partials/show/content/vote_favorite", post: @post %>
 
 <% if !@post.force_original_size? %>
   <%# ===== RESIZE ===== #%>
@@ -156,6 +100,7 @@
 <% end %>
 
 </div>
+<%= render "post_translations/language_menu", post: @post, pool_id: params[:pool_id] %>
 </section>
 
 

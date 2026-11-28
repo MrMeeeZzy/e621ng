@@ -1,15 +1,21 @@
 <%= tag.article(**article_attributes) do %>
   <%# Link & Image %>
   <%= link_to(
-    polymorphic_path(link_target, link_params),
+    link_path,
     class: "thm-link",
-    data: { hover_text: tooltip_text, file_ext: post.file_ext }
+    data: { hover_text: tooltip_text, file_ext: options.dig(:media_override, :file_ext) || post.file_ext }
   ) do %>
     <% if should_render_image? %>
-      <%= tag.picture do %>
-        <%= tag.source type: "image/webp", srcset: preview_urls[0] if webp_enabled? %>
-        <%= tag.source type: "image/jpeg", srcset: preview_urls[1] %>
-        <%= tag.img src: preview_urls[1], alt: alt_text, **image_attributes %>
+      <% if options[:media_override] %>
+        <%= tag.picture do %>
+          <%= tag.img src: preview_urls[1], alt: alt_text, **image_attributes %>
+        <% end %>
+      <% else %>
+        <%= tag.picture do %>
+          <%= tag.source type: "image/webp", srcset: preview_urls[0] if webp_enabled? %>
+          <%= tag.source type: "image/jpeg", srcset: preview_urls[1] %>
+          <%= tag.img src: preview_urls[1], alt: alt_text, **image_attributes %>
+        <% end %>
       <% end %>
     <% end %>
 
@@ -31,7 +37,8 @@
 
   <%# Stats Section %>
   <% if should_show_stats? %>
-    <div class="thm-desc thm-rating-<%= post.rating %>">
+    <% has_translation = translation_available? %>
+    <div class="thm-desc thm-rating-<%= post.rating %><%= ' has-translation' if has_translation %>">
       <span class="thm-desc-a">
         <span class="thm-desc-m thm-score thm-score-<%= score_class %>">
           <%= svg_icon(score_icon, width: 16, height: 16) %>
@@ -46,6 +53,11 @@
           <%= shortened_value(post.visible_comment_count(user)) %>
         </span>
       </span>
+      <% if has_translation %>
+        <span class="thm-translation" role="img" aria-label="Translation available" title="Translation available">
+          <%= image_tag "/images/translate-white.svg", alt: "" %>
+        </span>
+      <% end %>
       <span class="thm-desc-b thm-rating"><%= post.rating.upcase %></span>
     </div>
   <% end %>

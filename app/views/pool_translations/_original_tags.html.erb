@@ -1,0 +1,10 @@
+<details class="translation-original-tags">
+  <summary>Original Post tags</summary>
+  <div id="translation-original-tags" class="translation-tag-list">
+    <% posts.each do |post| %>
+      <div class="translation-tag-page" data-post-id="<%= post.id %>" <%= "hidden" unless post.id == selected_post.id %>>
+        <%= render partial: "/posts/partials/show/sidebar/tag_list", locals: { post: post, query: nil } %>
+      </div>
+    <% end %>
+  </div>
+</details>

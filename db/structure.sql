@@ -1503,6 +1503,78 @@ ALTER SEQUENCE public.oauth_openid_requests_id_seq OWNED BY public.oauth_openid_
 
 
 --
+-- Name: pool_translation_pages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pool_translation_pages (
+    id bigint NOT NULL,
+    pool_translation_id bigint NOT NULL,
+    post_id bigint NOT NULL,
+    file_ext character varying NOT NULL,
+    file_size integer NOT NULL,
+    image_width integer NOT NULL,
+    image_height integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: pool_translation_pages_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.pool_translation_pages_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: pool_translation_pages_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.pool_translation_pages_id_seq OWNED BY public.pool_translation_pages.id;
+
+
+--
+-- Name: pool_translations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pool_translations (
+    id bigint NOT NULL,
+    pool_id bigint NOT NULL,
+    language character varying(2) NOT NULL,
+    creator_id bigint NOT NULL,
+    permission_reference text,
+    published_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    translated_name character varying(250)
+);
+
+
+--
+-- Name: pool_translations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.pool_translations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: pool_translations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.pool_translations_id_seq OWNED BY public.pool_translations.id;
+
+
+--
 -- Name: pool_versions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1916,6 +1988,45 @@ CREATE SEQUENCE public.post_sets_id_seq
 --
 
 ALTER SEQUENCE public.post_sets_id_seq OWNED BY public.post_sets.id;
+
+
+--
+-- Name: post_translations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.post_translations (
+    id bigint NOT NULL,
+    post_id bigint NOT NULL,
+    language character varying(2) NOT NULL,
+    creator_id bigint NOT NULL,
+    file_ext character varying NOT NULL,
+    file_size integer NOT NULL,
+    image_width integer NOT NULL,
+    image_height integer NOT NULL,
+    permission_reference text,
+    published_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: post_translations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.post_translations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: post_translations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.post_translations_id_seq OWNED BY public.post_translations.id;
 
 
 --
@@ -3644,6 +3755,20 @@ ALTER TABLE ONLY public.oauth_openid_requests ALTER COLUMN id SET DEFAULT nextva
 
 
 --
+-- Name: pool_translation_pages id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pool_translation_pages ALTER COLUMN id SET DEFAULT nextval('public.pool_translation_pages_id_seq'::regclass);
+
+
+--
+-- Name: pool_translations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pool_translations ALTER COLUMN id SET DEFAULT nextval('public.pool_translations_id_seq'::regclass);
+
+
+--
 -- Name: pool_versions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3718,6 +3843,13 @@ ALTER TABLE ONLY public.post_set_maintainers ALTER COLUMN id SET DEFAULT nextval
 --
 
 ALTER TABLE ONLY public.post_sets ALTER COLUMN id SET DEFAULT nextval('public.post_sets_id_seq'::regclass);
+
+
+--
+-- Name: post_translations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.post_translations ALTER COLUMN id SET DEFAULT nextval('public.post_translations_id_seq'::regclass);
 
 
 --
@@ -4300,6 +4432,22 @@ ALTER TABLE ONLY public.oauth_openid_requests
 
 
 --
+-- Name: pool_translation_pages pool_translation_pages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pool_translation_pages
+    ADD CONSTRAINT pool_translation_pages_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: pool_translations pool_translations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pool_translations
+    ADD CONSTRAINT pool_translations_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: pool_versions pool_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4385,6 +4533,14 @@ ALTER TABLE ONLY public.post_set_maintainers
 
 ALTER TABLE ONLY public.post_sets
     ADD CONSTRAINT post_sets_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: post_translations post_translations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.post_translations
+    ADD CONSTRAINT post_translations_pkey PRIMARY KEY (id);
 
 
 --
@@ -5477,6 +5633,48 @@ CREATE INDEX index_oauth_openid_requests_on_access_grant_id ON public.oauth_open
 
 
 --
+-- Name: index_pool_translation_pages_on_pool_translation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pool_translation_pages_on_pool_translation_id ON public.pool_translation_pages USING btree (pool_translation_id);
+
+
+--
+-- Name: index_pool_translation_pages_on_post_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pool_translation_pages_on_post_id ON public.pool_translation_pages USING btree (post_id);
+
+
+--
+-- Name: index_pool_translation_pages_on_translation_and_post; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_pool_translation_pages_on_translation_and_post ON public.pool_translation_pages USING btree (pool_translation_id, post_id);
+
+
+--
+-- Name: index_pool_translations_on_creator_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pool_translations_on_creator_id ON public.pool_translations USING btree (creator_id);
+
+
+--
+-- Name: index_pool_translations_on_pool_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_pool_translations_on_pool_id ON public.pool_translations USING btree (pool_id);
+
+
+--
+-- Name: index_pool_translations_on_pool_id_and_language; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_pool_translations_on_pool_id_and_language ON public.pool_translations USING btree (pool_id, language);
+
+
+--
 -- Name: index_pool_versions_on_pool_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5649,6 +5847,27 @@ CREATE UNIQUE INDEX index_post_replacements2_on_post_id_and_sequence_number ON p
 --
 
 CREATE INDEX index_post_sets_on_post_ids ON public.post_sets USING gin (post_ids);
+
+
+--
+-- Name: index_post_translations_on_creator_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_post_translations_on_creator_id ON public.post_translations USING btree (creator_id);
+
+
+--
+-- Name: index_post_translations_on_post_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_post_translations_on_post_id ON public.post_translations USING btree (post_id);
+
+
+--
+-- Name: index_post_translations_on_post_id_and_language; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_post_translations_on_post_id_and_language ON public.post_translations USING btree (post_id, language);
 
 
 --
@@ -6503,6 +6722,22 @@ ALTER TABLE ONLY public.appeals
 
 
 --
+-- Name: pool_translations fk_rails_10e9377adb; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pool_translations
+    ADD CONSTRAINT fk_rails_10e9377adb FOREIGN KEY (pool_id) REFERENCES public.pools(id);
+
+
+--
+-- Name: pool_translation_pages fk_rails_1bedc64cd2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pool_translation_pages
+    ADD CONSTRAINT fk_rails_1bedc64cd2 FOREIGN KEY (post_id) REFERENCES public.posts(id);
+
+
+--
 -- Name: avoid_posting_versions fk_rails_1d1f54e17a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6703,11 +6938,27 @@ ALTER TABLE ONLY public.mascots
 
 
 --
+-- Name: post_translations fk_rails_9e19ddbdd8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.post_translations
+    ADD CONSTRAINT fk_rails_9e19ddbdd8 FOREIGN KEY (creator_id) REFERENCES public.users(id);
+
+
+--
 -- Name: user_sessions fk_rails_9fa262d742; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_sessions
     ADD CONSTRAINT fk_rails_9fa262d742 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: post_translations fk_rails_a4cc3b19c7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.post_translations
+    ADD CONSTRAINT fk_rails_a4cc3b19c7 FOREIGN KEY (post_id) REFERENCES public.posts(id);
 
 
 --
@@ -6807,11 +7058,27 @@ ALTER TABLE ONLY public.avoid_postings
 
 
 --
+-- Name: pool_translations fk_rails_d9b92eac95; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pool_translations
+    ADD CONSTRAINT fk_rails_d9b92eac95 FOREIGN KEY (creator_id) REFERENCES public.users(id);
+
+
+--
 -- Name: staff_notes fk_rails_eaa7223eea; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.staff_notes
     ADD CONSTRAINT fk_rails_eaa7223eea FOREIGN KEY (updater_id) REFERENCES public.users(id);
+
+
+--
+-- Name: pool_translation_pages fk_rails_ec835067a8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pool_translation_pages
+    ADD CONSTRAINT fk_rails_ec835067a8 FOREIGN KEY (pool_translation_id) REFERENCES public.pool_translations(id);
 
 
 --
@@ -6829,6 +7096,9 @@ ALTER TABLE ONLY public.oauth_access_tokens
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261128020000'),
+('20261128010000'),
+('20261126010000'),
 ('20261120180646'),
 ('20261120180642'),
 ('20261117142430'),
